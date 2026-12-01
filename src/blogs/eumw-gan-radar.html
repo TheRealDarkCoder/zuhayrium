@@ -1,0 +1,103 @@
+---
+title: "EUMW 2026 | Radar and London"
+standfirst: "Building a radar receiver from a handful of amplifier recordings, getting humbled at ExCeL London, and taking the train to Bletchley Park."
+date: 2026-10-09
+---
+<p>The whole thing started with seven data files and four hidden targets. The organisers of the <a href="https://www.6gflagship.com/news/oulu-eumw-student-design-competition-final/">European Microwave Week student design competition</a> took a standard Wi-Fi-style signal (OFDM), ran it through a real gallium nitride power amplifier in a lab, and recorded what went in and what came out. Then they used those recordings to simulate echoes bouncing off four targets. Our job was to build a receiver that could pull the weak targets out of the mess.</p>
+
+<p>We tackled it as a team of three at the University of Oulu—Dimuthu Lesthuruge, Aprotim Paul, and me. Somehow, our solution was good enough to land us in the finals, which meant we got to fly to London in October to present our work.</p>
+
+<h2 id="the-problem">Why weak radar targets disappear</h2>
+
+<p>When you send out a radar pulse and listen for the echo, the standard move is to slide a copy of your original signal across the recording until it lines up. Wherever it matches, you get a sharp spike. By measuring how long the echo took to come back and some basic mathematics, you can know how far away the object is.</p>
+
+<p>The annoying part is that even a single clean echo doesn’t just make one neat spike. It leaves little ripples—called <em>sidelobes</em>—all along the baseline. If you have a massive target sitting next to a tiny one, the ripples from the big target can easily drown out the small one. You’re left staring at a graph trying to guess whether the peak is a real individual object or a sidelobe of another object.</p>
+
+<figure>
+  <svg viewBox="0 0 640 270" width="100%" role="img" aria-label="Comparison of a standard matched filter versus our reciprocal filter. In the matched filter, tall ripples along the floor hide two weak targets. In our receiver, the floor drops flat and all four targets stand out clearly." style="display:block; max-width:100%; height:auto; font-family:system-ui, -apple-system, sans-serif;">
+    <!-- Subtle alignment guides for the two weak targets -->
+    <line x1="410" y1="74" x2="410" y2="244" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="3 3" />
+    <line x1="530" y1="80" x2="530" y2="244" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="3 3" />
+
+    <!-- Top Panel: Standard Matched Filter -->
+    <text x="16" y="22" font-size="13" font-weight="600" fill="currentColor" opacity="0.7">Standard matched filter</text>
+    <text x="470" y="60" font-size="12" fill="currentColor" opacity="0.6" text-anchor="middle">Weak targets buried in ripples</text>
+
+    <path d="M 16 98
+             L 30 91 L 42 100 L 55 89 L 68 97 L 82 87 L 96 96 L 110 85 L 122 93 L 132 78
+             L 140 34 L 148 78
+             L 158 92 L 172 84 L 186 95 L 200 86 L 214 94 L 227 80
+             L 235 46 L 243 80
+             L 255 94 L 270 86 L 285 96 L 300 88 L 315 97 L 330 87 L 345 95 L 360 89 L 375 96 L 390 86 L 403 93
+             L 410 78 L 417 93
+             L 432 88 L 448 97 L 464 87 L 480 95 L 496 86 L 512 94 L 524 90
+             L 530 83 L 536 91
+             L 550 96 L 566 87 L 582 95 L 598 89 L 612 96 L 624 92"
+          fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+
+    <!-- Divider -->
+    <line x1="16" y1="124" x2="624" y2="124" stroke="currentColor" stroke-opacity="0.12" />
+
+    <!-- Bottom Panel: Reciprocal Filter + PA Model -->
+    <text x="16" y="150" font-size="13" font-weight="600" fill="#2563eb">Our receiver (reciprocal filter + amplifier model)</text>
+    <text x="470" y="182" font-size="12" font-weight="500" fill="#2563eb" text-anchor="middle">Flat floor reveals weak echoes</text>
+
+    <path d="M 16 239
+             L 40 237 L 65 240 L 90 238 L 115 239 L 135 237
+             L 140 172 L 145 237
+             L 168 239 L 192 237 L 216 240 L 230 237
+             L 235 184 L 240 237
+             L 265 239 L 295 237 L 325 240 L 355 238 L 385 239 L 405 237
+             L 410 202 L 415 237
+             L 440 239 L 470 237 L 500 240 L 525 237
+             L 530 212 L 535 237
+             L 560 239 L 590 237 L 624 239"
+          fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+
+    <!-- Target position labels -->
+    <g font-size="11" fill="currentColor" opacity="0.6" text-anchor="middle">
+      <text x="140" y="258">Target 1</text>
+      <text x="235" y="258">Target 2</text>
+      <text x="410" y="258">Target 3</text>
+      <text x="530" y="258">Target 4</text>
+    </g>
+  </svg>
+  <figcaption>The core problem in one picture: a standard matched filter leaves ripples tall enough to swallow weak echoes. Flattening the floor lets all four targets pop out.</figcaption>
+</figure>
+
+<h2 id="plot-twist">The plot twist in the data</h2>
+
+<p>Going in, we assumed the power amplifier would be the main villain. The competition literally had “real PA nonlinearities” in the title, so we expected the amplifier to be distorting and flattening the signal at high power. We dug into the recordings, ran the numbers, and realised that in most of the files, the amplifier was barely breaking a sweat and it was mostly linear</p>
+
+<p>Because we only had recordings of the amplifier—not the actual hardware on our desk—we couldn't fix the signal before it was transmitted. Everything had to happen at the receiver. We built a simple model of how the amplifier shaped the signal across different bandwidths and power levels, and paired it with a <em>reciprocal filter</em>. Instead of just sliding the signal along and hoping for the best, a reciprocal filter divides out the transmitted signal’s quirks in the frequency domain, flattening the ripples so the peaks stand out cleanly.</p>
+
+<p>It was a good lesson in checking your assumptions. We’d gone in expecting to wrestle with heavy nonlinear distortion, only to find out that picking the right filter architecture mattered way more than a fancy amplifier model. (There was a trade-off, too: our model crushed the single tallest ripple, even if it left slightly more total ripple energy spread across the floor than the simpler version.)</p>
+
+<h2 id="london-chaos">A week at ExCeL London</h2>
+
+<p>Coming from Oulu, where “rush hour” means waiting forty seconds at a pedestrian crossing, London was a bit of a shock to the system. Still, by day three, the Elizabeth line and the DLR felt weirdly normal.</p>
+
+<p>ExCeL itself was a candy store for RF nerds. The stuff we normally draw as abstract boxes on a whiteboard—expensive VNAs (Vector Network Analyzer), waveguide benches, mmWave probes—was just sitting out on tables, humming away. Paul and I were barely into the first year of our master’s degrees, wandering past engineers who had spent twenty years solving problems we’d only seen in textbook footnotes.</p>
+
+<figure>
+  <img src="eumw-gan-radar/image_fbe120.jpg" alt="Our competition poster displayed on a screen at the ExCeL London exhibition booth, mounted directly above a National Instruments PXI vector signal transceiver." loading="lazy">
+  <figcaption>Seeing our slides up on a screen at the booth—right above a real PXI transceiver rig—made the weeks of staring at Python scripts feel a lot more real.</figcaption>
+</figure>
+
+<p>On Friday morning, it was our turn on stage. We opened the talk by introducing Oulu via the Air Guitar World Championships and how we are fond of wireless things. At the end we didn’t take home the trophy, but we did take home some learnings about Doppler Effect and moving targets.</p>
+
+<figure>
+  <img src="eumw-gan-radar/image_fbe8a3.jpg" alt="Ahmed pointing toward the projection screen while presenting at the podium alongside Aprotim Paul at EuMW 2026." loading="lazy">
+  <figcaption>Mid-presentation on Friday morning, trying to look like I definitely didn't edit that slide 15 minutes ago.</figcaption>
+</figure>
+
+<h2 id="bletchley">Detour to Bletchley Park</h2>
+
+<p>Once the conference wrapped up, Paul and I did the only reasonable thing two engineering students in London could do: we hopped on a train out to <strong>Bletchley Park</strong>. After a week of GHz hardware, 6G demos, and fluorescent exhibition halls, walking into those quiet wartime huts felt like stepping into another world.</p>
+
+<figure>
+  <img src="eumw-gan-radar/image_fbe962.jpg" alt="The reconstructed Turing-Welchman Bombe machine at Bletchley Park, showing rows of spinning coloured drums behind a railing." loading="lazy">
+  <figcaption>The Turing-Welchman Bombe reconstruction. Seeing it in person hits very differently than reading about it in a textbook.</figcaption>
+</figure>
+
+<p>Everyone knows Bletchley Park for Alan Turing and breaking Enigma, which is fair enough. Standing there, though, what stuck with me was the step before any of the codebreaking could even start: the radio operators sitting at listening stations, pulling faint, noisy signals out of the air with nothing but analog dials and patience. After spending a month complaining about a few stubborn ripples in a clean lab recording, it was a pretty humbling way to end the trip.</p>
